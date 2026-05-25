@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechStore - PC, Laptop & Gaming Gear</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f4f6f8; font-family: system-ui, -apple-system, sans-serif; }
+        .product-card { transition: 0.3s; cursor: pointer; }
+        .product-card:hover { transform: translateY(-5px); box-shadow: 0 12px 24px rgba(220,53,69,0.15); border-color: #dc3545; }
+        .price-text { color: #dc3545; font-weight: 800; font-size: 1.2rem; }
+        .clickable { cursor: pointer; }
+        
+        /* HỆ THỐNG ANIMATION GỐC */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-up {
+            opacity: 0; 
+            animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes slideInRightBounce {
+            from { transform: translateX(120%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-animate {
+            animation: slideInRightBounce 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        #editProductModal.fade .modal-dialog {
+            transform: scale(0.7); 
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+        }
+        #editProductModal.show .modal-dialog {
+            transform: scale(1); 
+        }
+    </style>
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-danger fs-3 clickable" onclick="showView('home')">GG TECHNOLOGY</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto fw-semibold">
+                    <li class="nav-item"><a class="nav-link clickable" onclick="loadCategory('PC')">PC Build</a></li>
+                    <li class="nav-item"><a class="nav-link clickable" onclick="loadCategory('Laptop')">Laptop</a></li>
+                    <li class="nav-item"><a class="nav-link clickable" onclick="loadCategory('Gear')">Gaming Gear</a></li>
+                    <li class="nav-item"><a class="nav-link clickable" onclick="loadCategory('Linh kiện')">Linh kiện</a></li>
+                </ul>
+                <div class="d-flex align-items-center gap-3">
+                    <button id="btnShowAdmin" class="btn btn-warning btn-sm d-none fw-bold" onclick="showView('admin')">
+                        <i class="bi bi-gear"></i> Quản trị
+                    </button>
+                    <div id="userArea">
+                        <button class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#authModal">Đăng nhập</button>
+                    </div>
+                    <button class="btn btn-danger position-relative" onclick="showView('cart')">
+                        <i class="bi bi-cart3"></i> Giỏ hàng <span id="cartCount" class="badge bg-warning text-dark rounded-pill">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mt-4 mb-5 flex-grow-1" id="mainContainer">
+        
+        <div id="view-home" class="view-section">
+            <div class="p-5 bg-white rounded-3 shadow-sm border-start border-danger border-5">
+                <h1 class="display-5 fw-bold">Trải nghiệm mua sắm công nghệ đỉnh cao</h1>
+                <p class="fs-4 text-muted">Hệ thống phân phối Laptop, PC và Gaming Gear chính hãng.</p>
+                <button class="btn btn-danger btn-lg mt-2 fw-bold shadow-sm" onclick="loadCategory('Laptop')">Xem Khuyến Mãi Laptop</button>
+            </div>
+        </div>
+
+        <div id="view-products" class="d-none view-section">
+            <h3 id="categoryTitle" class="fw-bold mb-3 border-bottom border-danger pb-2 d-inline-block text-uppercase">Danh mục</h3>
+            <div id="filterSection" class="bg-white p-3 rounded shadow-sm mb-4 border d-none">
+                <div id="subCategoryFilterContainer" class="mb-3 d-flex flex-wrap gap-2 align-items-center"></div>
+                <div id="brandFilterContainer" class="d-flex flex-wrap gap-2 align-items-center"></div>
+            </div>
+            <div class="row" id="productList"></div>
+        </div>
+
+        <div id="view-product-detail" class="d-none bg-white p-4 rounded shadow-sm border view-section">
+            <button class="btn btn-outline-secondary mb-4 fw-bold" onclick="showView('products')">
+                <i class="bi bi-arrow-left"></i> Quay lại danh mục
+            </button>
+            <div class="row" id="productDetailContent"></div>
+        </div>
+
+        <div id="view-cart" class="d-none bg-white p-4 rounded shadow-sm border view-section">
+            <h3 class="fw-bold mb-4 border-bottom pb-3"><i class="bi bi-bag-check text-danger"></i> Giỏ hàng của bạn</h3>
+            <div id="cartItems"></div>
+            <div class="text-end mt-4 border-top pt-4">
+                <h4 class="mb-3">Tổng thanh toán: <span id="cartTotal" class="text-danger fw-bold fs-2">0 đ</span></h4>
+                <button class="btn btn-danger btn-lg px-5 fw-bold shadow-sm" onclick="processCheckout()">Tiến hành Thanh toán</button>
+            </div>
+        </div>
+
+        <div id="view-admin" class="d-none bg-white p-4 rounded shadow-sm border border-warning view-section">
+            <h3 class="fw-bold text-warning mb-4"><i class="bi bi-shield-lock"></i> Khu vực Admin - Thêm sản phẩm mới</h3>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="fw-bold">Tên sản phẩm</label>
+                    <input type="text" id="adminProductName" class="form-control" placeholder="VD: Chuột Logitech G Pro">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="fw-bold">Danh mục Lớn</label>
+                    <select id="adminCategory" class="form-select">
+                        <option value="PC">PC Build</option>
+                        <option value="Laptop">Laptop</option>
+                        <option value="Gear">Gaming Gear</option>
+                        <option value="Linh kiện">Linh kiện</option>
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="fw-bold text-primary">Phân loại</label>
+                    <input type="text" id="adminSubCategory" class="form-control" placeholder="VD: Chuột, Bàn phím...">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="fw-bold text-danger">Hãng sản xuất</label>
+                    <input type="text" id="adminBrand" class="form-control text-uppercase" placeholder="VD: LOGITECH, ASUS...">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="fw-bold">Giá bán (VNĐ)</label>
+                    <input type="number" id="adminPrice" class="form-control" placeholder="25000000">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="fw-bold">Link Hình ảnh (URL)</label>
+                    <input type="text" id="adminImage" class="form-control" placeholder="https://link-hinh.jpg">
+                </div>
+                <div class="col-md-12 mb-3">
+                    <label class="fw-bold">Thông số kỹ thuật / Mô tả chi tiết</label>
+                    <textarea id="adminSpecs" class="form-control" rows="5" placeholder="- Mắt đọc: HERO 25K&#10;- Trọng lượng: 63g"></textarea>
+                </div>
+            </div>
+            <button id="btnAddProduct" class="btn btn-warning fw-bold px-4 mt-2 shadow-sm">Đăng Sản Phẩm Lên Web</button>
+        </div>
+
+    </main>
+
+    <footer class="bg-light py-5 mt-auto border-top">
+        <div class="container">
+            <div class="row text-secondary" style="font-size: 0.9rem; line-height: 1.6;">
+                <div class="col-md-7 mb-4 mb-md-0">
+                    <h6 class="fw-bold text-dark mb-3 text-uppercase">CÔNG TY TNHH MTV GG TECHNOLOGY</h6>
+                    <p class="mb-1">© 2026 CÔNG TY TNHH MTV TECHSTORE</p>
+                    <p class="mb-1">Website techstore.vn thuộc quyền sở hữu của CÔNG TY TNHH MTV GG TECHNOLOGY.</p>
+                </div>
+                <div class="col-md-5">
+                    <h6 class="fw-bold text-dark mb-3">Địa chỉ trụ sở chính:</h6>
+                    <p class="mb-1">Phường An Khê, Thành Phố Đà Nẵng, Việt Nam</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <div class="modal fade" id="authModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title fw-bold">Tài khoản Hệ thống</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 bg-light">
+                    <label class="form-label fw-bold small">Địa chỉ Email</label>
+                    <input type="email" id="txtEmail" class="form-control mb-3" placeholder="Nhập email của bạn">
+                    <label class="form-label fw-bold small">Mật khẩu</label>
+                    <input type="password" id="txtPassword" class="form-control mb-4" placeholder="Nhập mật khẩu (từ 6 ký tự)">
+                    <button id="btnLogin" class="btn btn-primary w-100 mb-2 fw-bold shadow-sm">Đăng nhập</button>
+                    <button id="btnRegister" class="btn btn-outline-danger w-100 fw-bold">Đăng ký mới</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="checkoutModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-wallet2"></i> Tiến hành Thanh toán</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" onclick="resetPayment()"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row">
+                        <div class="col-md-5 border-end">
+                            <h6 class="fw-bold mb-3 text-secondary">Hình thức thanh toán:</h6>
+                            <div class="form-check card p-3 mb-2 shadow-sm clickable border-danger" onclick="switchPaymentMethod('vietqr')">
+                                <input class="form-check-input" type="radio" name="paymentMethod" id="radioQR" checked>
+                                <label class="form-check-label fw-bold" for="radioQR">Ứng dụng VietQR</label>
+                            </div>
+                            <div class="form-check card p-3 shadow-sm clickable" onclick="switchPaymentMethod('card')">
+                                <input class="form-check-input" type="radio" name="paymentMethod" id="radioCard">
+                                <label class="form-check-label fw-bold" for="radioCard">Thẻ Quốc tế (Visa/Master)</label>
+                            </div>
+                            <div class="mt-4 p-3 bg-light text-center rounded border">
+                                <p class="mb-1 text-muted">Tổng thanh toán:</p>
+                                <h3 class="text-danger fw-bold mb-0" id="checkoutModalTotal">0 đ</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-7 ps-md-4 pt-3 pt-md-0">
+                            <div id="payment-vietqr" class="text-center">
+                                <h6 class="fw-bold text-success mb-3">Quét mã QR để chuyển khoản nhanh</h6>
+                                <img id="vietQrImage" src="" style="width: 200px;" class="border p-1 rounded shadow-sm">
+                                <div class="bg-light p-2 mt-3 rounded text-start mx-auto" style="max-width: 260px;">
+                                    <p class="mb-1 small">Chủ TK: <b>CÔNG TY TNHH MTV GG TECHNOLOGY</b></p>
+                                    <p class="mb-0 small">Nội dung CK: <b id="vietQrMemo" class="text-danger"></b></p>
+                                </div>
+                            </div>
+                            <div id="payment-card" class="d-none">
+                                <h6 class="fw-bold text-primary mb-3">Thông tin Thẻ Tín dụng</h6>
+                                <label class="small text-muted mb-1">Tên in trên thẻ</label>
+                                <input type="text" id="cardHolder" class="form-control mb-3 text-uppercase" placeholder="NGUYEN VAN A">
+                                <label class="small text-muted mb-1">Số thẻ (16 số)</label>
+                                <input type="text" id="cardNumber" class="form-control mb-3" maxlength="19" placeholder="4000 1234 5678 9010">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <label class="small text-muted mb-1">Hết hạn (MM/YY)</label>
+                                        <input type="text" id="cardExpiry" class="form-control" maxlength="5" placeholder="12/28">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="small text-muted mb-1">Mã CVV</label>
+                                        <input type="password" id="cardCvv" class="form-control" maxlength="3" placeholder="***">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button class="btn btn-secondary fw-bold" data-bs-dismiss="modal" onclick="resetPayment()">Hủy đơn</button>
+                    <button id="btnConfirmPayment" class="btn btn-danger fw-bold px-4 shadow-sm">Xác nhận Đã thanh toán</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="removeCartItemModal" tabindex="-1" data-bs-backdrop="static" aria-hidden="true">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-body text-center p-4">
+                    <i class="bi bi-trash3 text-danger display-5 mb-3 d-block"></i>
+                    <h6 class="fw-bold text-dark mb-4">Bạn có chắc có gỡ sản phẩm này không?</h6>
+                    <div class="d-flex justify-content-center gap-2">
+                        <button type="button" class="btn btn-light fw-bold px-3 border" data-bs-dismiss="modal">Không</button>
+                        <button type="button" id="btnConfirmRemoveCart" class="btn btn-danger fw-bold px-3">Có</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="editProductModal" tabindex="-1" data-bs-backdrop="static" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square"></i> Hệ thống chỉnh sửa thông tin sản phẩm</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 bg-light">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="fw-bold small mb-1">Tên sản phẩm</label>
+                            <input type="text" id="editProductName" class="form-control shadow-sm">
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="fw-bold small mb-1">Danh mục Lớn</label>
+                            <select id="editCategory" class="form-select shadow-sm">
+                                <option value="PC">PC Build</option>
+                                <option value="Laptop">Laptop</option>
+                                <option value="Gear">Gaming Gear</option>
+                                <option value="Linh kiện">Linh kiện</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="fw-bold small text-primary mb-1">Phân loại (Sub-category)</label>
+                            <input type="text" id="editSubCategory" class="form-control shadow-sm">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="fw-bold small text-danger mb-1">Hãng sản xuất</label>
+                            <input type="text" id="editBrand" class="form-control text-uppercase shadow-sm">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="fw-bold small mb-1">Giá bán (VNĐ)</label>
+                            <input type="number" id="editPrice" class="form-control shadow-sm">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="fw-bold small mb-1">Link Hình ảnh (URL)</label>
+                            <input type="text" id="editImage" class="form-control shadow-sm">
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="fw-bold small mb-1">Thông số kỹ thuật / Mô tả chi tiết</label>
+                            <textarea id="editSpecs" class="form-control shadow-sm" rows="5"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" id="btnSaveEditProduct" class="btn btn-primary fw-bold px-4 shadow-sm">Lưu thay đổi</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container position-fixed top-0 end-0 p-4" style="z-index: 9999;">
+        <div id="liveToast" class="toast bg-white border-0 shadow-lg rounded-3" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex align-items-center p-2">
+                <div id="toastIconWrapper" class="text-success ms-2 me-3 fs-3">
+                    <i class="bi bi-check-circle-fill" id="toastIcon"></i>
+                </div>
+                <div class="toast-body fw-bold fs-6 text-dark p-0 flex-grow-1" id="toastMessage" style="padding-top: 3px !important;">
+                    Thông báo
+                </div>
+                <button type="button" class="btn-close me-2" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="app.js"></script>
+</body>
+</html>
